@@ -1,98 +1,45 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Accounts, BankHeader, BottomNavigation, Chips, GoalCard, InUit, KateTip, Transactions } from '@/components/bank/start-sections';
+import { Section } from '@/components/bank/ui';
+import { WeatherCard } from '@/components/bank/weather-card';
+import { Color } from '@/constants/bank-theme';
+import { goalText } from '@/data/demo';
+import { useDemo } from '@/hooks/use-demo';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+const TAB_BAR = 64;
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+export default function StartScreen() {
+  const insets = useSafeAreaInsets();
+  const { model, choices, paymentsVisible, togglePayments, tipDismissed, dismissTip, notify } = useDemo();
+  const soon = (label: string) => notify(`${label} is niet uitgewerkt in deze demo.`);
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+  return <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <BankHeader unread onSettings={() => router.push('/demo')} onKate={() => router.push('/kate')} onBell={() => soon('Meldingen')} />
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: TAB_BAR + insets.bottom + 90 }}>
+      <Chips onChip={soon} />
+      <Accounts onAccount={soon} onFavorites={() => soon('Favorieten')} onNew={() => soon('Een nieuwe rekening')} />
+      <Transactions visible={paymentsVisible} onToggle={togglePayments} />
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+      <Section title="Voor jou" action="Alle communicatie" onAction={() => soon('Alle communicatie')}>
+        <WeatherCard model={model} choices={choices} onOpen={() => router.push('/weerbericht')} />
+        {!tipDismissed && <KateTip onDismiss={dismissTip} />}
+      </Section>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
+      <Section title="Zicht op je geldzaken" action="Toon alles" onAction={() => soon('Zicht op je geldzaken')}>
+        <InUit onMore={() => soon('In & uit')} />
+      </Section>
+
+      <Section title="Sparen voor je dromen" action="Bekijk meer" onAction={() => soon('Sparen voor je dromen')}>
+        <GoalCard text={goalText(model)} />
+      </Section>
+    </ScrollView>
+    <BottomNavigation bottom={insets.bottom} onTab={label => label !== 'Start' && soon(label)} onTransfer={() => soon('Overschrijven')} />
+  </View>;
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  screen: { flex: 1, backgroundColor: Color.bg },
 });
